@@ -2,25 +2,90 @@
 
 :root {
   --background: #ffffff;
-  --foreground: #171717;
+  --foreground: #222222;
+  --brand-black: #222222;
+  --brand-red: #e03a2f;
+  --brand-yellow: #fad200;
+  --brand-blue: #0099d6;
+  --brand-grey: #6b7280;
+  --surface-soft: #f8fafc;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
+html,
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
+  overflow-x: clip;
+  max-width: 100%;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+::selection {
+  background-color: #e03a2f;
+  color: #ffffff;
+}
+
+@layer components {
+  /* Signature rainbow-gradient border button (Tecocraft-inspired CTA) */
+  .btn-rainbow-border {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    padding: 2px;
+    background: linear-gradient(
+      90deg,
+      #e03a2f,
+      #fad200,
+      #0099d6,
+      #10b981,
+      #e03a2f
+    );
+    background-size: 200% 100%;
+    animation: rainbow-shift 4s linear infinite;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .btn-rainbow-border:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 10px 25px -5px rgba(224, 58, 47, 0.28);
+  }
+
+  .btn-rainbow-border > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: #222222;
+    color: #ffffff;
+    border-radius: 8px;
+    padding: 0.6rem 1.25rem;
+    font-weight: 600;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    white-space: nowrap;
+  }
+}
+
+@keyframes rainbow-shift {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 200% 50%;
+  }
+}
+
+/* Respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .btn-rainbow-border {
+    animation: none;
+  }
 }
