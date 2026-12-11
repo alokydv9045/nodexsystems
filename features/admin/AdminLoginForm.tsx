@@ -28,7 +28,10 @@ export function AdminLoginForm() {
         setLoading(false);
         return;
       }
-      router.push("/admin");
+      const isAdminSubdomain =
+        typeof window !== "undefined" &&
+        window.location.hostname.startsWith("admin.");
+      router.push(isAdminSubdomain ? "/" : "/admin");
       router.refresh();
     } catch {
       setError("Network error. Please try again.");

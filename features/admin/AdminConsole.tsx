@@ -50,7 +50,10 @@ export function AdminConsole() {
       fetch("/api/applications"),
     ]);
     if (lRes.status === 401) {
-      router.push("/admin/login");
+      const isAdminSubdomain =
+        typeof window !== "undefined" &&
+        window.location.hostname.startsWith("admin.");
+      router.push(isAdminSubdomain ? "/login" : "/admin/login");
       return;
     }
     const [lData, sData, aData] = await Promise.all([
@@ -74,7 +77,10 @@ export function AdminConsole() {
 
   const handleLogout = async () => {
     await fetch("/api/admin/logout", { method: "POST" });
-    router.push("/admin/login");
+    const isAdminSubdomain =
+      typeof window !== "undefined" &&
+      window.location.hostname.startsWith("admin.");
+    router.push(isAdminSubdomain ? "/login" : "/admin/login");
     router.refresh();
   };
 
