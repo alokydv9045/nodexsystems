@@ -6,8 +6,8 @@ export const siteConfig = {
   incorporatedOn: "29 January 2026",
   incorporationAuthority: "Ministry of Corporate Affairs, Government of India (CRC Manesar)",
   tagline: "Engineering Next-Gen Solutions",
-  domain: "nodexsystems.com",
-  url: process.env.NEXT_PUBLIC_SITE_URL || "https://nodexsystems.com",
+  domain: "nodexsystems.live",
+  url: process.env.NEXT_PUBLIC_SITE_URL || "https://www.nodexsystems.live",
   alertBanner:
     "Official communication only from systemsnodex@gmail.com. We never request money via personal accounts or promote third-party apps.",
   contact: {

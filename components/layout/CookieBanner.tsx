@@ -53,7 +53,7 @@ export function CookieBanner() {
     >
       <p className="text-xs leading-relaxed text-[#6B7280]">
         We use essential cookies for security and optional analytics to improve{" "}
-        <span className="font-semibold text-[#222222]">nodexsystems.com</span>. Read our{" "}
+        <span className="font-semibold text-[#222222]">www.nodexsystems.live</span>. Read our{" "}
         <Link href="/privacy-policy" className="font-semibold text-[#E03A2F] underline">
           Privacy Policy
         </Link>

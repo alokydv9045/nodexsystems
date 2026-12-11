@@ -65,7 +65,7 @@ export async function sendLeadNotifications(lead: LeadMailPayload): Promise<void
           "",
           "Best regards,",
           "NodeX Systems Engineering Desk",
-          "https://nodexsystems.com",
+          "https://www.nodexsystems.live",
         ].join("\n"),
       }),
     ]);
