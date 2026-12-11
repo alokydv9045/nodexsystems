@@ -19,6 +19,7 @@ export interface StoredLead {
   message: string;
   source: string;
   status: "new" | "contacted" | "won" | "lost";
+  notes?: string;
   createdAt: string;
 }
 
@@ -38,6 +39,8 @@ export interface StoredApplication {
   portfolioUrl?: string;
   resumeFileName?: string;
   message: string;
+  status: "new" | "reviewing" | "shortlisted" | "rejected";
+  notes?: string;
   createdAt: string;
 }
 
@@ -99,10 +102,12 @@ export async function getLeads(): Promise<StoredLead[]> {
       message: d.message,
       source: d.source,
       status: d.status,
+      notes: d.notes || "",
       createdAt: new Date(d.createdAt).toISOString(),
     }));
   }
-  return readJsonFile<StoredLead[]>("leads.json", []);
+  const list = await readJsonFile<StoredLead[]>("leads.json", []);
+  return list.map((l) => ({ ...l, notes: l.notes || "" }));
 }
 
 export async function saveLead(
@@ -130,17 +135,19 @@ export async function saveLead(
   return entry;
 }
 
-export async function updateLeadStatus(
+export async function updateLead(
   id: string,
-  status: StoredLead["status"]
+  patch: { status?: StoredLead["status"]; notes?: string }
 ): Promise<StoredLead | null> {
+  const updateFields: Record<string, unknown> = {};
+  if (patch.status !== undefined) updateFields.status = patch.status;
+  if (patch.notes !== undefined) updateFields.notes = patch.notes;
+
   const db = await connectToDatabase();
   if (db) {
-    const doc = await LeadModel.findByIdAndUpdate(
-      id,
-      { status },
-      { new: true }
-    ).lean();
+    const doc = await LeadModel.findByIdAndUpdate(id, updateFields, {
+      new: true,
+    }).lean();
     if (!doc) return null;
     return {
       id: String(doc._id),
@@ -154,15 +161,36 @@ export async function updateLeadStatus(
       message: doc.message,
       source: doc.source,
       status: doc.status,
+      notes: doc.notes || "",
       createdAt: new Date(doc.createdAt).toISOString(),
     };
   }
   const leads = await readJsonFile<StoredLead[]>("leads.json", []);
   const idx = leads.findIndex((l) => l.id === id);
   if (idx === -1) return null;
-  leads[idx] = { ...leads[idx], status };
+  leads[idx] = { ...leads[idx], ...updateFields };
   await writeJsonFile("leads.json", leads);
   return leads[idx];
+}
+
+export async function updateLeadStatus(
+  id: string,
+  status: StoredLead["status"]
+): Promise<StoredLead | null> {
+  return updateLead(id, { status });
+}
+
+export async function deleteLead(id: string): Promise<boolean> {
+  const db = await connectToDatabase();
+  if (db) {
+    const doc = await LeadModel.findByIdAndDelete(id).lean();
+    return Boolean(doc);
+  }
+  const leads = await readJsonFile<StoredLead[]>("leads.json", []);
+  const filtered = leads.filter((l) => l.id !== id);
+  if (filtered.length === leads.length) return false;
+  await writeJsonFile("leads.json", filtered);
+  return true;
 }
 
 export async function getSubscribers(): Promise<StoredNewsletter[]> {
@@ -228,6 +256,46 @@ export async function saveSubscriber(email: string): Promise<{
   return { subscriber: entry, alreadySubscribed: false };
 }
 
+export async function updateSubscriber(
+  id: string,
+  active: boolean
+): Promise<StoredNewsletter | null> {
+  const db = await connectToDatabase();
+  if (db) {
+    const doc = await NewsletterModel.findByIdAndUpdate(
+      id,
+      { active },
+      { new: true }
+    ).lean();
+    if (!doc) return null;
+    return {
+      id: String(doc._id),
+      email: doc.email,
+      active: Boolean(doc.active),
+      createdAt: new Date(doc.createdAt).toISOString(),
+    };
+  }
+  const list = await readJsonFile<StoredNewsletter[]>("newsletter.json", []);
+  const idx = list.findIndex((s) => s.id === id);
+  if (idx === -1) return null;
+  list[idx] = { ...list[idx], active };
+  await writeJsonFile("newsletter.json", list);
+  return list[idx];
+}
+
+export async function deleteSubscriber(id: string): Promise<boolean> {
+  const db = await connectToDatabase();
+  if (db) {
+    const doc = await NewsletterModel.findByIdAndDelete(id).lean();
+    return Boolean(doc);
+  }
+  const list = await readJsonFile<StoredNewsletter[]>("newsletter.json", []);
+  const filtered = list.filter((s) => s.id !== id);
+  if (filtered.length === list.length) return false;
+  await writeJsonFile("newsletter.json", filtered);
+  return true;
+}
+
 export async function getApplications(): Promise<StoredApplication[]> {
   const db = await connectToDatabase();
   if (db) {
@@ -241,21 +309,30 @@ export async function getApplications(): Promise<StoredApplication[]> {
       portfolioUrl: d.portfolioUrl,
       resumeFileName: d.resumeFileName,
       message: d.message,
+      status: (d.status as StoredApplication["status"]) || "new",
+      notes: d.notes || "",
       createdAt: new Date(d.createdAt).toISOString(),
     }));
   }
-  return readJsonFile<StoredApplication[]>("applications.json", []);
+  const list = await readJsonFile<StoredApplication[]>("applications.json", []);
+  return list.map((a) => ({
+    ...a,
+    status: a.status || "new",
+    notes: a.notes || "",
+  }));
 }
 
 export async function saveApplication(
-  input: Omit<StoredApplication, "id" | "createdAt">
+  input: Omit<StoredApplication, "id" | "status" | "notes" | "createdAt">
 ): Promise<StoredApplication> {
   const db = await connectToDatabase();
   if (db) {
-    const doc = await ApplicationModel.create(input);
+    const doc = await ApplicationModel.create({ ...input, status: "new" });
     return {
       ...input,
       id: String(doc._id),
+      status: "new",
+      notes: "",
       createdAt: new Date(doc.createdAt).toISOString(),
     };
   }
@@ -263,9 +340,60 @@ export async function saveApplication(
   const entry: StoredApplication = {
     ...input,
     id: `app_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    status: "new",
+    notes: "",
     createdAt: new Date().toISOString(),
   };
   list.unshift(entry);
   await writeJsonFile("applications.json", list);
   return entry;
+}
+
+export async function updateApplication(
+  id: string,
+  patch: { status?: StoredApplication["status"]; notes?: string }
+): Promise<StoredApplication | null> {
+  const updateFields: Record<string, unknown> = {};
+  if (patch.status !== undefined) updateFields.status = patch.status;
+  if (patch.notes !== undefined) updateFields.notes = patch.notes;
+
+  const db = await connectToDatabase();
+  if (db) {
+    const doc = await ApplicationModel.findByIdAndUpdate(id, updateFields, {
+      new: true,
+    }).lean();
+    if (!doc) return null;
+    return {
+      id: String(doc._id),
+      jobTitle: doc.jobTitle,
+      name: doc.name,
+      email: doc.email,
+      phone: doc.phone,
+      portfolioUrl: doc.portfolioUrl,
+      resumeFileName: doc.resumeFileName,
+      message: doc.message,
+      status: (doc.status as StoredApplication["status"]) || "new",
+      notes: doc.notes || "",
+      createdAt: new Date(doc.createdAt).toISOString(),
+    };
+  }
+  const list = await readJsonFile<StoredApplication[]>("applications.json", []);
+  const idx = list.findIndex((a) => a.id === id);
+  if (idx === -1) return null;
+  list[idx] = { ...list[idx], ...updateFields };
+  await writeJsonFile("applications.json", list);
+  return list[idx];
+}
+
+export async function deleteApplication(id: string): Promise<boolean> {
+  const db = await connectToDatabase();
+  if (db) {
+    const doc = await ApplicationModel.findByIdAndDelete(id).lean();
+    return Boolean(doc);
+  }
+  const list = await readJsonFile<StoredApplication[]>("applications.json", []);
+  const filtered = list.filter((a) => a.id !== id);
+  if (filtered.length === list.length) return false;
+  await writeJsonFile("applications.json", filtered);
+  return true;
 }

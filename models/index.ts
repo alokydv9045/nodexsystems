@@ -17,6 +17,7 @@ const LeadSchema = new Schema(
       default: "new",
       index: true,
     },
+    notes: { type: String, trim: true, default: "" },
   },
   { timestamps: true }
 );
@@ -38,6 +39,13 @@ const ApplicationSchema = new Schema(
     portfolioUrl: { type: String, trim: true },
     resumeFileName: { type: String, trim: true },
     message: { type: String, required: true },
+    status: {
+      type: String,
+      enum: ["new", "reviewing", "shortlisted", "rejected"],
+      default: "new",
+      index: true,
+    },
+    notes: { type: String, trim: true, default: "" },
   },
   { timestamps: true }
 );
